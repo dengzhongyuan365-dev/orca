@@ -3,6 +3,7 @@ import {
   nativeChatSignInHostWords,
   nativeChatSignInNoticeView
 } from '../../host-access/native-chat-sign-in-notice'
+import { nativeChatSignInNoticeDismissalKey } from '../../host-access/native-chat-sign-in-notice-dismissal'
 import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -82,6 +83,7 @@ function nativeChatLaunchNotice(
     t
   )
   if (signIn) {
+    const account = details && 'account' in details ? details.account : undefined
     // The host words the failure, with any provider diagnostic; keep what the short line leaves out.
     const signInDetails = nativeChatSignInHostWords(
       failure?.causeText,
@@ -91,6 +93,10 @@ function nativeChatLaunchNotice(
       },
       agentLabel
     )
+    const signInDismissalKey = nativeChatSignInNoticeDismissalKey(
+      agentLabel ?? sayAgentSessionFailureTranslated('theAgent'),
+      account
+    )
     return {
       key: 'launch',
       kind: 'error',
@@ -99,6 +105,7 @@ function nativeChatLaunchNotice(
         t
       ),
       signIn,
+      signInDismissalKey,
       ...(signInDetails ? { signInDetails } : {})
     }
   }

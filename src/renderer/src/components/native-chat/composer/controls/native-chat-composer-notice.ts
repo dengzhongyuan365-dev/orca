@@ -26,6 +26,8 @@ export type NativeChatComposerNotice = NativeChatComposerNoticeContent & {
   onDismiss?: () => void
   /** A not-signed-in notice: one neutral line whose own button signs in. */
   signIn?: NativeChatSignInNoticeView
+  /** Persisted dismissal key for a not-signed-in notice. */
+  signInDismissalKey?: string
   /** The host's fuller words under a sign-in notice, collapsed so the notice stays one line. */
   signInDetails?: string
 } & ({ kind: 'error' | 'attachment' | 'device' } | { kind: 'host'; tone: 'warning' | 'muted' })

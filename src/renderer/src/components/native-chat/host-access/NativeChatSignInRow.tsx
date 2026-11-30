@@ -1,4 +1,4 @@
-import { AlertCircle, CircleCheck } from 'lucide-react'
+import { AlertCircle, CircleCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -24,16 +24,19 @@ export function NativeChatSignInRow({
   view,
   sentence,
   surface,
-  className
+  className,
+  onDismiss
 }: {
   view: NativeChatSignInNoticeView
   sentence: string
   /** The composer's notice is a card; a transcript row is a plain line in the chat's colors. */
   surface: 'composer' | 'transcript'
   className?: string
+  onDismiss?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const Icon = view.signedIn ? CircleCheck : AlertCircle
+  const dismissLabel = t('components.native-chat.notices.dismiss', 'Dismiss')
   return (
     <div className={cn('flex min-w-0 items-center gap-2 text-xs', className)}>
       <Icon
@@ -54,6 +57,19 @@ export function NativeChatSignInRow({
           : (view.steps ?? sentence)}
       </p>
       {view.button && !view.signedIn ? <SignInButton button={view.button} /> : null}
+      {onDismiss ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="shrink-0"
+          aria-label={dismissLabel}
+          title={dismissLabel}
+          onClick={onDismiss}
+        >
+          <X />
+        </Button>
+      ) : null}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { AlertCircle, Paperclip, ServerOff, Smartphone, X } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -7,6 +8,10 @@ import { NativeChatActionButton } from './NativeChatActionButton'
 import { NativeChatSignInRow } from '../../host-access/NativeChatSignInRow'
 import { NativeChatDetailsDisclosure } from '../../messages/diagnostics/NativeChatProviderDetails'
 import type { NativeChatComposerNotice } from './native-chat-composer-notice'
+import {
+  dismissNativeChatSignInNotice,
+  isNativeChatSignInNoticeDismissed
+} from '../../host-access/native-chat-sign-in-notice-dismissal'
 
 /** Keep the live region mounted so screen readers announce the first notice; show errors first. */
 export function NativeChatComposerNotices({
@@ -16,10 +21,18 @@ export function NativeChatComposerNotices({
   notices: readonly NativeChatComposerNotice[]
   className?: string
 }): React.JSX.Element {
-  if (notices.length === 0) {
+  const [dismissedSignInKeys, setDismissedSignInKeys] = useState<ReadonlySet<string>>(new Set())
+  const visible = notices.filter((notice) => {
+    const key = notice.signInDismissalKey
+    return (
+      key === undefined ||
+      (!dismissedSignInKeys.has(key) && !isNativeChatSignInNoticeDismissed(key))
+    )
+  })
+  if (visible.length === 0) {
     return <ul aria-live="polite" />
   }
-  const ordered = [...notices].sort(
+  const ordered = [...visible].sort(
     (a, b) => Number(b.kind === 'error') - Number(a.kind === 'error')
   )
   return (
@@ -32,7 +45,18 @@ export function NativeChatComposerNotices({
       )}
     >
       {ordered.map((notice) => (
-        <NoticeRow key={notice.key} notice={notice} />
+        <NoticeRow
+          key={notice.key}
+          notice={notice}
+          onDismissSignIn={() => {
+            const key = notice.signInDismissalKey
+            if (key) {
+              dismissNativeChatSignInNotice(key)
+              setDismissedSignInKeys((keys) => new Set(keys).add(key))
+            }
+            notice.onDismiss?.()
+          }}
+        />
       ))}
     </ul>
   )
@@ -68,7 +92,13 @@ function NoticeAction({
   )
 }
 
-function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.Element {
+function NoticeRow({
+  notice,
+  onDismissSignIn
+}: {
+  notice: NativeChatComposerNotice
+  onDismissSignIn: () => void
+}): React.JSX.Element {
   const t = useTranslate()
   if (notice.signIn) {
     return (
@@ -78,6 +108,7 @@ function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.
           sentence={notice.text}
           surface="composer"
           className="px-2.5 py-1.5"
+          onDismiss={notice.signInDismissalKey || notice.onDismiss ? onDismissSignIn : undefined}
         />
         {notice.signInDetails ? (
           <div className="px-2.5 pb-1.5">

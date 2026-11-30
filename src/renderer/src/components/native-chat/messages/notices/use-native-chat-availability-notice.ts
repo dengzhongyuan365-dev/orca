@@ -28,6 +28,7 @@ import {
 } from '../../host-access/native-chat-sign-in-notice'
 import type { NativeChatComposerNotice } from '../../composer/controls/native-chat-composer-notice'
 import { useTranslate } from '@/i18n/use-translate'
+import { nativeChatSignInNoticeDismissalKey } from '../../host-access/native-chat-sign-in-notice-dismissal'
 
 /** Why the chat's latest start failed, unless a turn has run since. */
 function failedStartReason(items: readonly AgentJournalRenderItem[] | undefined): string | null {
@@ -88,6 +89,10 @@ export function useNativeChatAvailabilityNotice(input: {
     : unavailable.reason === 'notSignedIn'
       ? `notSignedIn:${unavailable.account ?? ''}`
       : unavailable.reason
+  const signInDismissalKey =
+    unavailable?.reason === 'notSignedIn'
+      ? nativeChatSignInNoticeDismissalKey(input.agent, unavailable.account)
+      : null
   const [dismissal, setDismissal] = useState({ key, dismissed: false })
   if (dismissal.key !== key) {
     setDismissal({ key, dismissed: false })
@@ -124,13 +129,13 @@ export function useNativeChatAvailabilityNotice(input: {
     },
     t
   )
-  // No dismiss: it clears once signed in or once a send says why it wasn't sent.
   if (signIn) {
     return {
       key: 'availability',
       kind: 'error',
       text: nativeChatNotSignedInSentence(agentName, t),
-      signIn
+      signIn,
+      ...(signInDismissalKey ? { signInDismissalKey } : {})
     }
   }
   return {
